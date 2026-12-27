@@ -1,0 +1,405 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+<title>VOIDDRIVE REMAKE REWORKED REMASTERED — BY VØIX_KURØZEN</title>
+<link rel="icon" type="image/png" href="assets/images/voiddrive_logo.png" />
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/DRACOLoader.js"></script>
+<script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
+<link rel="stylesheet" href="css/style.css" />
+</head>
+<body>
+<div id="game-wrap">
+  <canvas id="game-canvas"></canvas>
+  <div id="speed-lines"></div>
+  <div id="damage-vignette"></div>
+  <div id="muzzle-vignette"></div>
+  <div id="flash-overlay"></div>
+  <div id="dmg-layer"></div>
+  <div id="sniper-scope"></div>
+  <div id="scope-ring"></div>
+  <div id="scope-info">8x ZOOM • SHIFT لحبس النفس</div>
+  <div id="crosshair"><div class="ch ch-t"></div><div class="ch ch-b"></div><div class="ch ch-l"></div><div class="ch ch-r"></div><div class="dot"></div></div>
+  <div id="hit-marker"></div>
+
+  <!-- HUD -->
+  <div id="hud">
+    <div id="compass-bar"><span>W</span><span>NW</span><span id="compass-dir">N 0°</span><span>NE</span><span>E</span></div>
+
+    <div class="hud-top-right">
+      <div class="glass" id="kairos-hud-card">
+        <img src="assets/images/kairos_portrait.png" alt="Kairos" />
+        <div><div class="k-name">KAIROS • PARADOX</div><div class="k-sub">القاتل البنفسجي</div></div>
+      </div>
+      <div class="glass bar-group">
+        <div class="bar-row"><div class="bar-lbl">دم</div><div class="bar-track"><div id="hp-fill" class="bar-fill"></div></div></div>
+        <div class="bar-row"><div class="bar-lbl">درع</div><div class="bar-track"><div id="armor-fill" class="bar-fill"></div></div></div>
+        <div class="bar-row"><div class="bar-lbl">لياقة</div><div class="bar-track"><div id="stamina-fill" class="bar-fill"></div></div></div>
+        <div class="bar-row"><div class="bar-lbl">نيترو</div><div class="bar-track"><div id="nitro-fill" class="bar-fill"></div></div></div>
+      </div>
+      <div class="glass score-panel">
+        <span class="cash-val" id="cash-val">$950</span>
+        <span id="wanted-stars">★★★★★</span>
+        <span class="score-val" id="score-val">0</span>
+      </div>
+      <div class="glass status-strip">
+        <span id="clock-txt">☀️ 16:30</span>
+        <span id="weather-txt">صحو</span>
+        <span id="zone-txt">وسط المدينة</span>
+        <span id="fps-txt">60 FPS</span>
+      </div>
+    </div>
+
+    <div class="glass" id="mission-banner">📋 اضغط J لاختيار من 20 مهمة!</div>
+    <div class="glass" id="heist-bar-wrap">
+      <div id="heist-title">🏦 جاري اختراق الخزنة...</div>
+      <div id="heist-progress"><div id="heist-fill"></div></div>
+    </div>
+    <div class="glass" id="combo-badge">x2 COMBO</div>
+    <div id="toast"></div>
+
+    <div class="hud-top-left">
+      <div class="minimap-wrap"><canvas id="minimap" width="144" height="144"></canvas></div>
+      <div class="hud-icon-btns">
+        <button class="icon-btn mp-glow" id="btn-vd-hub" title="الأقسام الـ 5 والتطوير والهالات">🌌 أقسام VOIDDRIVE</button>
+        <button class="icon-btn gold" id="btn-pes-mode" title="كورة قدم بنظام PES / eFootball">⚽ كورة PES</button>
+        <button class="icon-btn mp-glow" id="btn-br-mode" title="باتل رويال BOOYAH">🪂 باتل رويال</button>
+        <button class="icon-btn gold" id="btn-cs-mode" title="كلاش سكواد 4v4 + متجر">⚔️ كلاش سكواد</button>
+        <button class="icon-btn mp-glow" id="btn-lone-wolf" title="مود الذئب الوحيد Lone Wolf">🐺 Lone Wolf</button>
+        <button class="icon-btn cyan" id="btn-weapons-3d" title="9 أسلحة 3D حقيقية">🔫 26 سلاح وسيف</button>
+        <button class="icon-btn mp-glow" id="btn-modes" title="50 مود GTA 6 (M)">🎮 52 مود (+CS/BR)</button>
+        <button class="icon-btn gold" id="btn-missions" title="المهمات (J)">📋 20 مهمة</button>
+        <button class="icon-btn pink" id="btn-shop" title="السيوف (T)">⚔ سيوف</button>
+        <button class="icon-btn cyan" id="btn-guns" title="الأسلحة والسنايبرات (U)">🎯 أسلحة</button>
+        <button class="icon-btn gold" id="btn-garage" title="الكراج (G)">🚗 28 عربية</button>
+        <button class="icon-btn pink" id="btn-car-skins" title="ورشة اسكنات ودهانات العربيات">🎨 اسكنات</button>
+        <button class="icon-btn cyan" id="btn-import-glb" title="تحميل أي ملفات سيارات .GLB حقيقية">📂 .GLB</button>
+        <input type="file" id="glb-file-input" accept=".glb,.gltf" multiple style="display:none;" />
+        <button class="icon-btn pink" id="btn-police" title="بدء/إيقاف مطاردة الشرطة">🚓 مطاردة</button>
+        <button class="icon-btn cyan" id="btn-track" title="الانتقال للحلبة الكبرى (K)">🏁 الحلبة</button>
+        <button class="icon-btn" id="btn-cam" title="منظور أول/ثالث (V)">👁 منظور</button>
+        <button class="icon-btn cyan" id="btn-fly" title="وضع الطيران (H)">🪽 طيران</button>
+        <button class="icon-btn pink" id="btn-storm" title="تبديل أزرار القتال (Storm 3)">⚔️ قتال</button>
+        <button class="icon-btn" id="btn-touch-ui" title="أزرار ببجي">📱 ببجي</button>
+        <button class="icon-btn" id="btn-weather">🌧 طقس</button>
+        <button class="icon-btn" id="btn-time">🌗 وقت</button>
+        <button class="icon-btn mp-glow" id="btn-multiplayer" title="لعب جماعي + Firebase شات + مايك">🌐 جماعي <span id="mp-unread-badge">0</span></button>
+        <button class="icon-btn perf-pill" id="btn-quality" title="تغيير الجودة والأداء">⚡ أداء</button>
+        <button class="icon-btn" id="btn-mute">🔊</button>
+        <button class="icon-btn" id="btn-pause">⏸</button>
+      </div>
+    </div>
+
+    <div id="context-prompt">اضغط E للتفاعل</div>
+
+    <div class="hud-bottom">
+      <div class="glass" id="weapon-bar"></div>
+      <div class="glass" id="speedometer">
+        <div id="speed-val">0</div>
+        <div id="speed-unit">كم/س • <span id="gear-val">N</span></div>
+        <img id="hud-brand-logo" src="" alt="" style="height:24px;margin:2px auto;display:none;object-fit:contain;filter:drop-shadow(0 0 6px rgba(255,255,255,0.45));" /><div id="car-name">Lamborghini Veneno</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- PUBG Style Touch Controls (NO Dual Analogs!) -->
+  <div id="pubg-touch">
+    <div id="pubg-move-zone"></div>
+    <div id="pubg-look-zone"></div>
+    <div id="pubg-float-ring"></div>
+    <div id="pubg-float-dot"></div>
+    <div class="pubg-lean-cluster">
+      <button class="p-btn mini" id="t-lean-l">↖</button>
+      <button class="p-btn mini" id="t-lean-r">↗</button>
+    </div>
+    <div class="pubg-btn-cluster">
+      <button class="p-btn gold" id="t-interact">E<br/>تفاعل</button>
+      <button class="p-btn" id="t-jump">⬆<br/>قفز</button>
+      <button class="p-btn scope" id="t-ads">🎯<br/>سكوب</button>
+      <button class="p-btn" id="t-crouch">⬇<br/>انحناء</button>
+      <button class="p-btn prone" id="t-prone">🛌<br/>انبطاح</button>
+      <button class="p-btn" id="gloo-btn">🧊<br/>جلو</button>
+      <button class="p-btn" id="t-reload">R<br/>تعبئة</button>
+      <button class="p-btn fire" id="t-fire">🔥</button>
+    </div>
+  </div>
+
+  <!-- Naruto Storm 3 Clean Non-Overlapping Combat Grid + Secret Combo Sequences -->
+  <div id="storm-combat-hud">
+    <div id="combo-guide">أسرار: ⚔⚔💥 تينجين • 🤸⚡⚔ جينوو • ⚡💥👑 غوجو • ⚔⚡💥 سوكونا</div>
+    <div id="combo-seq-bar">تسلسل الكومبو: —</div>
+    <div class="storm-grid">
+      <button class="s-btn" id="sb-mutil"><span class="si">⚡</span><span>جينوو</span></button>
+      <button class="s-btn" id="sb-fly"><span class="si">🪽</span><span>طيران</span></button>
+      <button class="s-btn" id="sb-ult"><span class="si">👑</span><span>قاضية</span></button>
+      <button class="s-btn" id="sb-swap"><span class="si">🌀</span><span>تبديل</span></button>
+      <button class="s-btn" id="sb-boom"><span class="si">💥</span><span>انفجار</span></button>
+      <button class="s-btn" id="sb-shur"><span class="si">✦</span><span>نجمة</span></button>
+      <button class="s-btn" id="sb-flip"><span class="si">💨</span><span>اندفاع</span></button>
+      <button class="s-btn" id="sb-atk" style="grid-column:span 2;width:100%;border-radius:28px;flex-direction:row;gap:6px;"><span class="si">⚔️</span><span style="font-size:12px;">ضرب / كومبو</span></button>
+    </div>
+  </div>
+  <div id="chain-display">COMBO: 0</div>
+  <!-- Modal -->
+  <div id="modal">
+    <div class="glass modal-box">
+      <div class="modal-header">
+        <div class="tabs">
+          <button class="tab-btn active" data-tab="missions">📋 المهمات (20)</button>
+          <button class="tab-btn" data-tab="swords">⚔️ السيوف (9)</button>
+          <button class="tab-btn" data-tab="guns">🔫 الأسلحة والسنايبرات (14)</button>
+          <button class="tab-btn" data-tab="cars">🚗 عربيات حقيقية (28)</button>
+          <button class="tab-btn" data-tab="modes">🎮 52 مود (+CS/BR)</button>
+          <button class="tab-btn" data-tab="tracks">🏁 الخرايط (11)</button>
+          <button class="tab-btn" data-tab="upgrades">⚡ ترقيات</button>
+        </div>
+        <div style="display:flex; align-items:center; gap:8px;">
+          <span class="cash-val" id="modal-cash" style="font-size:15px; font-weight:900;">$950</span>
+          <button class="icon-btn" id="btn-close-modal">إغلاق ✖</button>
+        </div>
+      </div>
+      <div class="modal-grid" id="modal-grid"></div>
+    </div>
+  </div>
+
+  
+  <!-- V6 Multiplayer, Firebase Cloud Chat, Voice Mic & Co-op Mode Sync Panel -->
+  <div id="mp-panel">
+    <div class="mp-header">
+      <span>🌐 جماعي • Firebase شات • مايك</span>
+      <div style="display:flex;align-items:center;gap:6px;">
+        <span class="mp-status" id="mp-status">غير متصل</span>
+        <button class="mp-btn sec" id="mp-close" style="padding:2px 6px;">✖</button>
+      </div>
+    </div>
+    <div class="mp-body">
+      <div id="mp-fb-badge">
+        <span id="fb-conn-lbl">☁️ Firebase: جاري الاتصال...</span>
+        <span id="fb-online-lbl">متصلين: 1</span>
+      </div>
+      <div class="mp-row">
+        <input class="mp-input" id="mp-name" placeholder="اسمك (مثال: Kairos)" maxlength="16" />
+        <button class="mp-btn sec" id="mp-mic-btn" title="تشغيل/كتم المايكروفون">🔇 المايك</button>
+      </div>
+      <div class="mp-row">
+        <button class="mp-btn" id="mp-create-btn">➕ إنشاء غرفة</button>
+        <input class="mp-input" id="mp-join-code" placeholder="كود الغرفة" maxlength="20" style="text-transform:uppercase;" />
+        <button class="mp-btn sec" id="mp-join-btn">دخول</button>
+      </div>
+      <div id="mp-room-badge">
+        <span>🔑 كود الغرفة: <strong id="mp-code-txt">—</strong></span>
+        <button class="mp-btn sec" id="mp-copy-btn" style="padding:3px 7px;">نسخ</button>
+      </div>
+      <label class="mp-coop-bar">
+        <span>🤝 دخول المودات معاً (حلبة / شرطة / مهمات)</span>
+        <input type="checkbox" id="mp-coop-toggle" checked />
+      </label>
+      <div id="mp-chat-log">
+        <div class="chat-msg sys">شات سحابي محفوظ بـ Firebase (الغرفة العامة). أنشئ غرفة خاصة أو العب في العامة فوراً!</div>
+      </div>
+      <div class="mp-row">
+        <input class="mp-input" id="mp-chat-input" placeholder="اكتب رسالتك واضغط Enter..." maxlength="180" />
+        <button class="mp-btn" id="mp-send-btn">إرسال</button>
+      </div>
+    </div>
+  </div>
+  <div id="mp-audio-sink"></div>
+
+  
+  <!-- Dynamic Animated Crosshair (الأيم المتحرك) -->
+  <div id="dyn-crosshair">
+    <div class="ch-tick ch-t"></div>
+    <div class="ch-tick ch-b"></div>
+    <div class="ch-tick ch-l"></div>
+    <div class="ch-tick ch-r"></div>
+    <div class="ch-dot"></div>
+  </div>
+
+  <!-- Lone Wolf Competitive Scoreboard HUD -->
+  <div id="lw-hud">
+    <div><div id="lw-p1-name">أنت</div><div class="lw-meta" id="lw-p1-hp">HP 100</div></div>
+    <div>
+      <div class="lw-score" id="lw-score">0 - 0</div>
+      <div class="lw-meta"><span id="lw-round-lbl">جولة 1</span> • <span id="lw-timer-lbl">90ث</span> • <span id="lw-state-lbl">IN_GAME</span></div>
+    </div>
+    <div><div id="lw-p2-name">الخصم</div><div class="lw-meta" id="lw-p2-hp">HP 100</div></div>
+    <button class="lw-btn sec" id="lw-exit-btn" style="padding:4px 10px;font-size:11px;">خروج</button>
+  </div>
+
+  <!-- Lone Wolf Victory / Defeat / Countdown Banner -->
+  <div class="lw-banner" id="lw-banner"></div>
+
+  <!-- Lone Wolf Lobby / Matchmaking / Preparation / Results Overlay -->
+  <div id="lw-overlay">
+    <div class="lw-card" id="lw-card-body"></div>
+  </div>
+
+  
+  <!-- Battle Royale HUD (BOOYAH!) -->
+  <div id="br-hud">
+    <div><span id="br-alive-lbl">أحياء: 16</span> | <span id="br-kills-lbl">قتلات: 0</span></div>
+    <div>
+      <div id="br-zone-lbl">زون آمن • مرحلة 1</div>
+      <div id="br-ep-bar"><div id="br-ep-fill"></div></div>
+    </div>
+    <div id="br-timer-lbl">45ث</div>
+    <button class="lw-btn sec" id="br-exit-btn" style="padding:3px 9px;font-size:11px;">خروج</button>
+  </div>
+
+  <!-- Clash Squad 4v4 HUD -->
+  <div id="cs-hud">
+    <div style="color:#60a5fa;">الأزرق: <span id="cs-blue-alive">4</span></div>
+    <div style="font-size:20px;color:#facc15;"><span id="cs-score-blue">0</span> - <span id="cs-score-red">0</span></div>
+    <div style="font-size:11px;color:#cbd5e1;"><span id="cs-round-lbl">جولة 1</span> • <span id="cs-cash-lbl">CS $1,200</span></div>
+    <div style="color:#f87171;">الأحمر: <span id="cs-red-alive">4</span></div>
+    <button class="lw-btn sec" id="cs-exit-btn" style="padding:3px 9px;font-size:11px;">خروج</button>
+  </div>
+
+  <!-- Clash Squad Buy Shop Overlay -->
+  <div id="cs-shop-overlay">
+    <div class="cs-shop-box">
+      <div class="lw-title">⚔️ متجر كلاش سكواد — جولة <span id="cs-shop-round">1</span></div>
+      <div style="font-size:14px;color:#4ade80;font-weight:900;">رصيدك: <span id="cs-shop-cash">$1,200</span></div>
+      <div class="cs-shop-grid" id="cs-shop-items"></div>
+      <button class="lw-btn" id="cs-start-round-btn">بدء الجولة الآن ▶</button>
+    </div>
+  </div>
+
+  
+  <!-- V13 PES / eFootball Match Scoreboard HUD -->
+  <div id="pes-hud">
+    <div style="color:#60a5fa;text-align:center;"><div>الأزرق</div><div class="pes-meta" id="pes-form-lbl">4-3-3</div></div>
+    <div>
+      <div class="pes-score" id="pes-score">0 - 0</div>
+      <div class="pes-meta"><span id="pes-half-lbl">الشوط 1</span> • <span id="pes-clock-lbl">00:00</span></div>
+    </div>
+    <div style="color:#f87171;text-align:center;"><div>الأحمر</div><div class="pes-meta" id="pes-diff-lbl">متوازن</div></div>
+    <button class="lw-btn sec" id="pes-exit-btn" style="padding:4px 10px;font-size:11px;">خروج</button>
+  </div>
+
+  <!-- PES On-Screen Action Buttons (Touch + Tablet Friendly!) -->
+  <div id="pes-controls">
+    <button class="pes-btn shoot" id="pes-btn-shoot">🎯 Shoot / Switch (K)</button>
+    <button class="pes-btn pass" id="pes-btn-pass">⚡ Pass / Pressure (J)</button>
+    <button class="pes-btn sw" id="pes-btn-switch">🔄 Through / Match-up (L)</button>
+    <button class="pes-btn tackle" id="pes-btn-tackle">🛡️ Dash / Tackle (X)</button>
+  </div>
+  <div id="pes-power-wrap"><div id="pes-power-fill"></div></div>
+
+  <!-- PES Setup / Halftime / Full-Time Results Overlay -->
+  <div id="pes-overlay">
+    <div class="pes-card" id="pes-card-body"></div>
+  </div>
+
+  
+  <!-- V15 Car Paint / Skin Garage -->
+  <div id="skin-panel">
+    <div style="font-size:17px;font-weight:900;color:#e879f9;">🎨 ورشة اسكنات ودهانات العربيات</div>
+    <div style="font-size:11px;color:#cbd5e1;margin-top:3px;">اركب أي عربية واختار اللون والخامة فوراً!</div>
+    <div class="skin-swatches" id="skin-swatches"></div>
+    <div style="display:flex;gap:6px;justify-content:center;margin:8px 0;">
+      <button class="lw-btn sec" id="skin-finish-gloss" style="padding:5px 10px;font-size:11px;">✨ لامع</button>
+      <button class="lw-btn sec" id="skin-finish-matte" style="padding:5px 10px;font-size:11px;">🖤 مطفي</button>
+      <button class="lw-btn sec" id="skin-finish-chrome" style="padding:5px 10px;font-size:11px;">🪞 كروم</button>
+    </div>
+    <div style="display:flex;align-items:center;justify-content:center;gap:8px;margin:8px 0;">
+      <span style="font-size:12px;">لون حر:</span>
+      <input type="color" id="skin-custom-color" value="#9333ea" style="width:44px;height:30px;border:none;border-radius:6px;cursor:pointer;" />
+    </div>
+    <button class="lw-btn sec" id="skin-close-btn">إغلاق</button>
+  </div>
+
+  
+  <!-- VOIDDRIVE 5-Divisions Hub (Free Fire | PES 11v11 | PUBG 100 | Asphalt | Mirage City) -->
+  <div id="vd-hub-overlay">
+    <div class="vd-box">
+      <img src="assets/images/voiddrive_logo.png" alt="VOIDDRIVE" class="vd-logo-img" />
+      <div style="font-size:13px;color:#7dd3fc;font-weight:800;">REMAKE • REWORKED • REMASTERED • BY VØIX_KURØZEN</div>
+      <div class="vd-div-grid">
+        <div class="vd-div-card" id="vd-go-ff"><div style="font-size:32px;">🔥</div><div style="font-weight:900;color:#fb923c;">قسم Free Fire</div><div style="font-size:11px;color:#cbd5e1;">Battle Royale • Clash Squad • Lone Wolf • Gloo Wall • Drag Headshot</div></div>
+        <div class="vd-div-card" id="vd-go-pes"><div style="font-size:32px;">⚽</div><div style="font-weight:900;color:#4ade80;">قسم PES / eFootball</div><div style="font-size:11px;color:#cbd5e1;">11 على 11 كاملة • خطط • Pass/Through/Shoot/Match-up • Stunning Shot</div></div>
+        <div class="vd-div-card" id="vd-go-pubg"><div style="font-size:32px;">🪖</div><div style="font-weight:900;color:#facc15;">قسم PUBG Mobile (100 لاعب)</div><div style="font-size:11px;color:#cbd5e1;">عداد 100 لاعب • مناظير Red Dot حتى 8x • Peek/Lean • Prone</div></div>
+        <div class="vd-div-card" id="vd-go-asphalt"><div style="font-size:32px;">🏎️</div><div style="font-weight:900;color:#38bdf8;">قسم Asphalt</div><div style="font-size:11px;color:#cbd5e1;">28 عربية خارقة (500 كم/س) • 4 مضامير سباق • نيترو وتطوير كامل</div></div>
+        <div class="vd-div-card" id="vd-go-mirage"><div style="font-size:32px;">🌆</div><div style="font-weight:900;color:#c084fc;">قسم Mirage City / GTA 6</div><div style="font-size:11px;color:#cbd5e1;">مدينة 100× • سجن • كلاب • شرطة شباك ومخدر • Dirty/Clean Money</div></div>
+      </div>
+      <div style="display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-top:8px;">
+        <button class="lw-btn" id="vd-open-car-upg">🔧 جراج تطوير السيارات</button>
+        <button class="lw-btn" id="vd-open-wpn-upg" style="background:linear-gradient(135deg,#f97316,#dc2626);">🔫 متجر تطوير الأسلحة</button>
+        <button class="lw-btn sec" id="vd-open-auras">👁️ هالات وتاج وشارنجان</button>
+        <button class="lw-btn sec" id="vd-close-hub">إغلاق</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Car & Weapon Upgrade / Anime Aura Shop Overlay -->
+  <div id="vd-upgrade-overlay">
+    <div class="vd-box" id="vd-upgrade-body"></div>
+  </div>
+
+  <!-- Quick Multi-Scope Bar (PUBG Red Dot / 2x / 3x / 4x / 6x / 8x) -->
+  <div class="vd-scope-pill" id="vd-scope-bar">
+    <button class="vd-scope-btn active" data-fov="68">No</button>
+    <button class="vd-scope-btn" data-fov="54">RD</button>
+    <button class="vd-scope-btn" data-fov="42">2x</button>
+    <button class="vd-scope-btn" data-fov="32">3x</button>
+    <button class="vd-scope-btn" data-fov="24">4x</button>
+    <button class="vd-scope-btn" data-fov="18">6x</button>
+    <button class="vd-scope-btn" data-fov="12">8x</button>
+  </div>
+
+  <div id="vd-aura-badge">👁️ SHARINGAN ACTIVE</div>
+
+  <!-- Menu -->
+  <div id="menu-screen">
+    <img id="menu-kairos-img" src="assets/images/kairos_portrait.png" alt="Kairos" />
+    <div style="display:flex;align-items:center;gap:14px;margin-bottom:6px;"><img src="assets/images/lambo_logo.png" style="height:44px;filter:drop-shadow(0 0 10px #f5b700);" alt="Lamborghini" /><img src="assets/images/brand_nissan.png" style="height:40px;filter:drop-shadow(0 0 10px #fff);" alt="Nissan" /><img src="assets/images/brand_mclaren.png" style="height:34px;filter:drop-shadow(0 0 10px #ff7600);" alt="McLaren" /></div>
+    <div class="gta-badge">KAIROS × LONE WOLF 3D × CS & BR MAPS • V15 ANIME × HYPERCARS</div>
+    <img src="assets/images/voiddrive_logo.png" alt="VOIDDRIVE" class="vd-logo-img" />
+    <h1 class="game-title" style="font-size:26px;">VOIDDRIVE REMAKE REWORKED REMASTERED</h1>
+    <p class="game-subtitle">بدون أنالوجين (تحكم ببجي احترافي) • قتل البشر مع نظام الشرطة • ضرب سيوف واقعي بكومبو 3 ضربات • منع اختراق الجدران • 5 سنايبرات + 14 سلاح • 12 عربية حقيقية • 15 مهمة!</p>
+    <div class="feature-chips">
+      <span class="chip">🎮 تحكم ببجي (سحب حر + سكوب + ميلان)</span>
+      <span class="chip">🎯 5 سنايبرات (AWM / Barrett / Kar98k / SVD / Laser)</span>
+      <span class="chip">🚗 12 عربية حقيقية (بوغاتي، لامبو، GT-R، سوبرا، G63)</span>
+      <span class="chip">⚔️ سيوفك الـ 9 بضرب كومبو واقعي + Hitstop</span>
+      <span class="chip">🧍 بشر NPC قابلين للقتل + شرطة</span>
+      <span class="chip">🛡️ نظام منع اختراق البيوت والكاميرا</span>
+    </div>
+    <button class="btn-play" id="btn-start">إبدأ اللعب الآن ▶</button>
+    <div class="glass controls-hint">
+      الحركة: <kbd>WASD</kbd> (أو سحب يسار الشاشة بالموبايل) &nbsp;|&nbsp; الكاميرا: اسحب بالماوس أو اضغط <kbd>L</kbd> للقفل (PUBG) &nbsp;|&nbsp; قفز: <kbd>Space</kbd> &nbsp;|&nbsp; سكوب متعدد الزوم: <kbd>كليك يمين</kbd> أو <kbd>Z</kbd><br/>
+      ضرب/إطلاق: <kbd>كليك يسار</kbd> &nbsp;|&nbsp; انحناء: <kbd>C</kbd> &nbsp;|&nbsp; ميلان (Lean): <kbd>Q</kbd>/<kbd>E</kbd> (أو <kbd>F</kbd> للتفاعل) &nbsp;|&nbsp; مهارة السيف: <kbd>X</kbd> &nbsp;|&nbsp; منظور أول/ثالث: <kbd>V</kbd>
+    </div>
+  </div>
+
+  <!-- Pause -->
+  <div id="pause-screen">
+    <h2 class="game-title" style="font-size:38px;">إيقاف مؤقت</h2>
+    <div style="display:flex; gap:10px; margin-top:16px;">
+      <button class="btn-play" id="btn-resume" style="padding:11px 28px; font-size:17px;">استئناف ▶</button>
+      <button class="icon-btn" id="btn-restart-pause" style="padding:11px 20px; font-size:15px;">إعادة من البداية</button>
+    </div>
+  </div>
+
+  <!-- Game Over -->
+  <div id="gameover-screen">
+    <h2 class="game-title" style="font-size:42px; filter:drop-shadow(0 0 18px #ff3b5c);">تم إسقاطك (WASTED)</h2>
+    <div class="stat-grid">
+      <div class="glass stat-box"><div class="lbl">النقاط</div><div class="val" id="go-score">0</div></div>
+      <div class="glass stat-box"><div class="lbl">الأموال</div><div class="val" id="go-cash" style="color:var(--green);">$0</div></div>
+      <div class="glass stat-box"><div class="lbl">أعلى نتيجة</div><div class="val" id="go-best">0</div></div>
+    </div>
+    <button class="btn-play" id="btn-restart">العودة للمدينة 🔄</button>
+  </div>
+</div>
+
+<script src="js/cars_manifest.js"></script>
+<script src="js/tracks_manifest.js"></script>
+<script src="js/weapons_manifest.js"></script>
+<script src="js/game.js"></script>
+<script type="module" src="js/firebase_bridge.js"></script>
+</body>
+</html>
